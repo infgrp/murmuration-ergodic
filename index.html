@@ -1,0 +1,979 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>새떼의 에르고딕</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/misc/GPUComputationRenderer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/LineSegmentsGeometry.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/LineGeometry.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/LineMaterial.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/LineSegments2.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/Line2.js"></script>
+<style>
+  :root {
+    --ink:#f6efe9; --muted:#c3b6b0; --faint:#8b7d79;
+    --glass:rgba(22,14,24,.52); --line:rgba(255,200,170,.15); --line-2:rgba(255,200,170,.32);
+    --gold:#ffc85a; --rose:#ff7aa8; --cyan:#5fe2ff;
+    --f-body:"Noto Sans KR",system-ui,sans-serif; --f-title:"Gowun Batang",serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
+  }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; overflow:hidden; background:#120a14; color:var(--ink); font-family:var(--f-body); }
+  #stage { position:fixed; inset:0; }
+  #stage canvas { display:block; }
+
+  .brand { position:fixed; top:20px; left:24px; z-index:3; max-width:min(480px,60vw); pointer-events:none; }
+  .brand .eyebrow { font-size:11px; letter-spacing:.26em; color:var(--gold); font-weight:700; margin:0 0 5px; }
+  .brand h1 { font-family:var(--f-title); font-size:clamp(24px,3vw,38px); margin:0; line-height:1.12; text-shadow:0 2px 24px rgba(0,0,0,.6); }
+  .brand p { margin:7px 0 0; font-size:13px; color:var(--muted); line-height:1.55; text-shadow:0 1px 8px rgba(0,0,0,.8); }
+
+  button { font:inherit; font-size:13px; font-weight:500; color:var(--ink); background:var(--glass); border:1px solid var(--line-2);
+           border-radius:999px; padding:6px 13px; cursor:pointer; backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); transition:background .2s,border-color .2s; }
+  button:hover { background:rgba(255,200,90,.16); border-color:var(--gold); }
+  button[aria-pressed="true"] { background:linear-gradient(135deg,rgba(255,190,90,.55),rgba(220,90,120,.42)); border-color:var(--gold); color:#fff; }
+  button:focus-visible, input:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+
+  .views { position:fixed; top:20px; right:24px; display:flex; gap:6px; z-index:3; flex-wrap:wrap; justify-content:flex-end; max-width:60vw; }
+
+  .card { position:fixed; z-index:2; background:var(--glass); border:1px solid var(--line); border-radius:18px; padding:12px 14px;
+          backdrop-filter:blur(18px) saturate(1.3); -webkit-backdrop-filter:blur(18px) saturate(1.3);
+          box-shadow:0 18px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08); }
+  .card .head { display:flex; align-items:center; gap:6px; margin-bottom:6px; }
+  .card .k { font-size:11px; letter-spacing:.16em; color:var(--gold); font-weight:700; margin:0 auto 0 0; }
+  .card .head button { padding:1px 9px; font-size:12px; }
+  .card.mini .body { display:none; } .card.mini { width:auto !important; }
+
+  #ctrl { left:24px; bottom:24px; width:348px; max-height:calc(100vh - 200px); overflow:auto; }
+  .eq { font-size:13px; color:var(--ink); margin:2px 0 8px; overflow-x:auto; overflow-y:hidden; }
+  .eq .katex { font-size:1.04em; }
+  .note { font-size:12px; color:var(--muted); line-height:1.55; margin:0 0 8px; }
+  .sl { display:grid; grid-template-columns:104px 1fr 48px; align-items:center; gap:6px; font-size:12.5px; color:var(--muted); margin:3px 0; }
+  .sl input { width:100%; accent-color:var(--gold); }
+  .sl output { font-family:var(--f-mono); font-size:12px; color:var(--ink); text-align:right; }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; align-items:center; margin:7px 0 2px; }
+  .chips button { font-size:12px; padding:4px 10px; }
+  .chips .lead { font-size:11px; color:var(--faint); min-width:40px; }
+
+  #stats { right:24px; bottom:24px; width:372px; max-height:calc(100vh - 90px); overflow:auto; }
+  .maps { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; }
+  .maps figure { margin:0; }
+  .maps canvas { width:100%; aspect-ratio:5/4; display:block; border-radius:8px; border:1px solid var(--line); background:#06030a; }
+  .maps figcaption { font-size:10.5px; color:var(--muted); line-height:1.35; margin-top:3px; text-align:center; }
+  .maps figcaption b { color:var(--gold); font-weight:700; }
+  .plot { width:100%; display:block; margin-top:8px; border-radius:8px; border:1px solid var(--line); background:rgba(6,3,10,.6); }
+  #radial { height:110px; } #conv { height:150px; }
+  .read { font-family:var(--f-mono); font-size:11.5px; color:var(--muted); display:grid; grid-template-columns:1fr 1fr; gap:2px 10px; margin-top:8px; }
+  .read b { color:var(--ink); font-weight:500; }
+  .verdict { font-size:12.5px; margin-top:7px; line-height:1.5; color:var(--ink); }
+  .verdict b { color:var(--gold); }
+  .legend { display:flex; gap:10px; flex-wrap:wrap; font-size:11px; color:var(--muted); margin-top:6px; }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; vertical-align:-1px; }
+
+  #hint { position:fixed; left:50%; top:20px; transform:translateX(-50%); z-index:2; font-size:12px; color:var(--muted);
+          background:var(--glass); border:1px solid var(--line); border-radius:999px; padding:5px 14px; backdrop-filter:blur(10px); pointer-events:none;
+          transition:opacity 1s; white-space:nowrap; }
+  #err { position:fixed; inset:0; display:none; place-items:center; z-index:9; background:#120a14; color:var(--ink); font-size:15px; padding:30px; text-align:center; }
+  body.clean .card, body.clean .brand, body.clean .views, body.clean #hint { display:none; }
+
+  @media (max-width: 900px) {
+    #ctrl { width:calc(100vw - 32px); left:16px; bottom:16px; max-height:42vh; }
+    #stats { width:calc(100vw - 32px); right:16px; top:76px; bottom:auto; max-height:40vh; }
+    .brand { left:16px; top:14px; } .brand p { display:none; }
+    .views { right:16px; top:14px; } #hint { display:none; }
+  }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+
+<div class="brand">
+  <div class="eyebrow">COLLECTIVE MOTION · ERGODICITY</div>
+  <h1>노을 속 찌르레기 떼</h1>
+  <p>수만 마리가 이웃만 보고 날아도 무리 전체가 하나처럼 움직입니다. 금빛 한 마리를 오래 따라가면, 그 한 마리가 지나간 자리의 분포가 무리 전체의 분포와 같아질까요?</p>
+</div>
+
+<div class="views" role="group" aria-label="시점">
+  <button data-view="wide" aria-pressed="true">전경</button>
+  <button data-view="follow" aria-pressed="false">금빛 새 따라가기</button>
+  <button data-view="orbit" aria-pressed="false">무리 둘레 돌기</button>
+  <button data-view="top" aria-pressed="false">위에서</button>
+  <button id="bClean" aria-pressed="false" title="H 키">화면만</button>
+</div>
+<div id="hint">드래그 회전 · 휠 확대 · Space 일시정지 · H 패널 숨기기</div>
+
+<section class="card" id="ctrl" aria-label="새떼 규칙">
+  <div class="head"><span class="k">무리의 규칙</span><button class="fold" aria-label="접기">–</button></div>
+  <div class="body">
+    <div class="eq" id="eqRule"></div>
+    <p class="note">각 새는 주변 공기 속 <b>평균 속도</b>에 맞추고(정렬 α), 주변 <b>밀도</b>가 목표치 ρ₀보다 낮으면 빽빽한 쪽으로, 높으면 성긴 쪽으로 움직입니다(결집·분리 β). 여기에 작은 흔들림 η와 매의 습격이 더해집니다.</p>
+    <div class="sl"><label for="sA">정렬 α</label><input id="sA" type="range" min="0" max="5" step="0.05" value="2.2"><output id="oA"></output></div>
+    <div class="sl"><label for="sB">결집·분리 β</label><input id="sB" type="range" min="0" max="4" step="0.05" value="1.6"><output id="oB"></output></div>
+    <div class="sl"><label for="sN">흔들림 η</label><input id="sN" type="range" min="0" max="2" step="0.02" value="0.55"><output id="oN"></output></div>
+    <div class="sl"><label for="sV">비행 속력 v₀</label><input id="sV" type="range" min="6" max="20" step="0.5" value="12"><output id="oV"></output></div>
+    <div class="chips"><span class="lead">배속</span>
+      <button data-sp="1" aria-pressed="true">1×</button><button data-sp="2" aria-pressed="false">2×</button>
+      <button data-sp="4" aria-pressed="false">4×</button><button data-sp="8" aria-pressed="false">8×</button><button data-sp="16" aria-pressed="false">16×</button>
+      <button id="bPause" aria-pressed="false">일시정지</button>
+    </div>
+    <div class="chips"><span class="lead">보기</span>
+      <button id="tPred" aria-pressed="true">매의 습격</button>
+      <button id="tTrail" aria-pressed="true">궤적</button>
+      <button id="tDust" aria-pressed="true">방문 흔적</button>
+      <button id="tStats" aria-pressed="true">통계</button>
+    </div>
+    <div class="chips"><span class="lead">다시</span>
+      <button id="bReset">통계 초기화</button><button id="bRestart">새떼 처음부터</button>
+    </div>
+  </div>
+</section>
+
+<section class="card" id="stats" aria-label="에르고딕 검정">
+  <div class="head"><span class="k">에르고딕 검정</span><button class="fold" aria-label="접기">–</button></div>
+  <div class="body">
+    <div class="eq" id="eqErg"></div>
+    <div class="maps">
+      <figure><canvas id="mTag" width="200" height="160"></canvas><figcaption><b>금빛 한 마리</b><br>시간 평균</figcaption></figure>
+      <figure><canvas id="mEns" width="200" height="160"></canvas><figcaption>무리 전체<br>앙상블 평균</figcaption></figure>
+      <figure><canvas id="mSnap" width="200" height="160"></canvas><figcaption>지금 이 순간<br>한 장의 사진</figcaption></figure>
+    </div>
+    <canvas class="plot" id="radial" aria-label="무리 중심에서 거리 분포"></canvas>
+    <canvas class="plot" id="conv" aria-label="두 분포 사이 거리의 수렴"></canvas>
+    <div class="legend" id="legend"></div>
+    <div class="read">
+      <span>관찰 시간 T <b id="rT">0 s</b></span><span>새 <b id="rN">–</b> 마리</span>
+      <span>질서도 φ <b id="rPhi">–</b></span><span>거리 D<sub>H</sub> <b id="rD">–</b></span>
+    </div>
+    <div class="verdict" id="verdict">관찰을 시작했습니다…</div>
+  </div>
+</section>
+
+<div id="err"></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const QS = new URLSearchParams(location.search);
+
+/* ───────────────────────── 설정 ───────────────────────── */
+const NREQ = Math.max(1024, Math.min(262144, parseInt(QS.get("n") || "32768", 10)));
+const TW = NREQ <= 16384 ? 128 : NREQ <= 65536 ? 256 : 512;
+const TH = Math.max(1, Math.round(NREQ / TW));
+const N = TW * TH;
+const TAGS = 4;
+const TAGCOL = [[1.0, 0.76, 0.28], [0.32, 0.88, 1.0], [1.0, 0.45, 0.68], [0.62, 1.0, 0.40]];
+const TAGHEX = ["#ffc247", "#52e0ff", "#ff73ad", "#9eff66"];
+const SIZE = parseFloat(QS.get("size") || "1") * 0.62 * Math.cbrt(32768 / N);
+const DT = 1 / 60;
+
+// 둥지(놀이 공간) 타원체
+const ROOST_C = new THREE.Vector3(0, 46, 0), ROOST_R = new THREE.Vector3(100, 30, 78);
+// 밀도 격자 (64×32×64 칸, 2D 타일 8×4)
+const GN = [64, 32, 64], TILESX = 8, GTEX = [GN[0] * TILESX, GN[2] * (GN[1] / TILESX)];
+const GMIN = new THREE.Vector3(-115, 8, -92), GMAX = new THREE.Vector3(115, 88, 92);
+const GCELL = new THREE.Vector3((GMAX.x - GMIN.x) / GN[0], (GMAX.y - GMIN.y) / GN[1], (GMAX.z - GMIN.z) / GN[2]);
+const RHO0 = 6.5 * (N / 32768) * (GCELL.x * GCELL.y * GCELL.z) / 25.9;
+
+const SUN = new THREE.Vector3(-0.36, 0.055, -0.93).normalize();
+
+/* ───────────────────────── 렌더러 ───────────────────────── */
+function prFor() { return QS.has("pr") ? parseFloat(QS.get("pr")) || 1 : Math.min(3, Math.max(window.devicePixelRatio || 1, 3840 / window.innerWidth)); }
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance", preserveDrawingBuffer: QS.has("shot") });
+} catch (e) { fail("WebGL을 시작할 수 없습니다."); }
+if (!renderer.capabilities.isWebGL2) fail("이 시뮬레이션은 WebGL2가 필요합니다. 최신 Chrome/Edge에서 열어 주세요.");
+renderer.setPixelRatio(prFor());
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputEncoding = THREE.LinearEncoding;
+renderer.toneMapping = THREE.NoToneMapping;
+$("stage").appendChild(renderer.domElement);
+function fail(msg) { const e = $("err"); e.textContent = msg; e.style.display = "grid"; throw new Error(msg); }
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.5, 9000);
+camera.position.set(8, 22, 190);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 44, 0);
+controls.enableDamping = true; controls.dampingFactor = 0.06;
+controls.minDistance = 8; controls.maxDistance = 900; controls.maxPolarAngle = Math.PI * 0.53;
+controls.update();
+
+/* ───────────────────────── 공통 GLSL ───────────────────────── */
+const SKY_GLSL = `
+uniform vec3 uSun;
+uniform float uTime;
+float h12(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
+float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+  return mix(mix(h12(i),h12(i+vec2(1,0)),f.x), mix(h12(i+vec2(0,1)),h12(i+vec2(1,1)),f.x), f.y); }
+float fbm(vec2 p){ float a=0.5, s=0.0; for(int i=0;i<5;i++){ s+=a*vn(p); p=p*2.03+vec2(17.1,9.2); a*=0.5; } return s; }
+// 구름·산 없이 대기만 (새의 공기 원근에 사용)
+vec3 skyAir(vec3 d){
+  float h = d.y, sd = max(dot(d, uSun), 0.0);
+  vec3 horizon = vec3(0.92, 0.33, 0.13), mid = vec3(0.26, 0.10, 0.21), zen = vec3(0.025, 0.035, 0.11);
+  vec3 c = mix(horizon, mid, smoothstep(0.0, 0.22, h));
+  c = mix(c, zen, smoothstep(0.18, 0.85, h));
+  c = mix(c, vec3(0.30, 0.11, 0.12), smoothstep(0.0, -0.08, h));
+  c += vec3(1.0, 0.40, 0.10) * pow(sd, 7.0) * 0.45 + vec3(1.3, 0.65, 0.28) * pow(sd, 70.0) * 0.9;
+  return c;
+}
+float hillH(vec3 d){
+  float az = atan(d.z, d.x);
+  float h = 0.010 + 0.022*fbm(vec2(az*2.6, 3.1)) + 0.008*fbm(vec2(az*24.0, 1.7));
+  h += 0.005*fbm(vec2(az*160.0, 0.3));                              // 나무 끝
+  return h - 0.012;
+}
+vec3 skyFull(vec3 d){
+  vec3 c = skyAir(d);
+  float sd = max(dot(d, uSun), 0.0);
+  if (d.y > 0.0) {
+    vec2 cp = d.xz / (d.y + 0.06) * 0.55 + vec2(uTime*0.006, uTime*0.002);
+    float n = fbm(cp*vec2(0.55, 1.6));
+    float cl = smoothstep(0.50, 0.80, n) * smoothstep(0.0, 0.05, d.y) * (1.0 - smoothstep(0.35, 0.8, d.y));
+    vec3 lit = mix(vec3(0.16, 0.06, 0.13), vec3(1.15, 0.42, 0.18), clamp(pow(sd, 3.0)*1.1 + 0.12, 0.0, 1.0));
+    lit += vec3(2.0, 0.85, 0.3) * pow(sd, 22.0) * (1.0 - smoothstep(0.55, 0.85, n)) * 1.4; // 해 둘레 금테
+    c = mix(c, lit, cl * 0.85);
+  }
+  // 해
+  c += vec3(42.0, 26.0, 11.0) * smoothstep(0.99955, 0.99975, sd);
+  c += vec3(2.4, 1.1, 0.4) * pow(sd, 900.0);
+  // 먼 산과 숲의 실루엣
+  float hh = hillH(d);
+  if (d.y < hh && d.y > -0.02) {
+    vec3 sil = mix(vec3(0.025, 0.012, 0.03), skyAir(vec3(d.x, 0.0, d.z)) * 0.30, 0.5 - 0.35*smoothstep(-0.02, hh, d.y));
+    c = sil;
+  }
+  return c;
+}`;
+
+/* ───────────────────────── 하늘과 물 ───────────────────────── */
+const skyUni = { uSun: { value: SUN }, uTime: { value: 0 } };
+const sky = new THREE.Mesh(new THREE.SphereGeometry(4000, 64, 32), new THREE.ShaderMaterial({
+  uniforms: skyUni, side: THREE.BackSide, depthWrite: false,
+  vertexShader: `varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position + cameraPosition,1.0); gl_Position = p.xyww; }`,
+  fragmentShader: SKY_GLSL + `varying vec3 vD; void main(){ gl_FragColor = vec4(skyFull(normalize(vD)), 1.0); }`
+}));
+sky.frustumCulled = false; sky.renderOrder = -10;
+scene.add(sky);
+
+const water = new THREE.Mesh(new THREE.PlaneGeometry(16000, 16000, 1, 1), new THREE.ShaderMaterial({
+  uniforms: skyUni,
+  vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: SKY_GLSL + `
+    varying vec3 vW;
+    void main(){
+      vec3 vd = normalize(vW - cameraPosition);
+      float dist = length(vW - cameraPosition);
+      vec2 q = vW.xz;
+      float t = uTime;
+      float e = 0.9;
+      float a = fbm(q*0.045 + vec2(t*0.05, t*0.03)), bx = fbm((q+vec2(e,0.))*0.045 + vec2(t*0.05, t*0.03)), bz = fbm((q+vec2(0.,e))*0.045 + vec2(t*0.05, t*0.03));
+      float a2 = vn(q*0.35 + t*0.4), a2x = vn((q+vec2(e*0.2,0.))*0.35 + t*0.4), a2z = vn((q+vec2(0.,e*0.2))*0.35 + t*0.4);
+      float fade = exp(-dist*0.004) * 0.6;
+      vec3 n = normalize(vec3(-(bx-a)*1.4*fade - (a2x-a2)*0.9*fade, 1.0, -(bz-a)*1.4*fade - (a2z-a2)*0.9*fade));
+      vec3 rd = reflect(vd, n); rd.y = max(rd.y, 0.001);
+      float fres = 0.03 + 0.97*pow(1.0 - max(dot(-vd, n), 0.0), 5.0);
+      vec3 col = mix(vec3(0.006, 0.005, 0.014), skyFull(rd) * 0.85, fres);
+      col += vec3(2.2, 1.0, 0.4) * pow(max(dot(rd, uSun), 0.0), 600.0) * 5.0 * fade;
+      col = mix(col, skyAir(vec3(vd.x, 0.0, vd.z)) * 0.8, smoothstep(1200.0, 5000.0, dist));
+      gl_FragColor = vec4(col, 1.0);
+    }`
+}));
+water.rotation.x = -Math.PI / 2;
+scene.add(water);
+
+/* ───────────────────────── GPU 계산: 위치·속도 ───────────────────────── */
+const gpu = new THREE.GPUComputationRenderer(TW, TH, renderer);
+const pos0 = gpu.createTexture(), vel0 = gpu.createTexture();
+function seed() {
+  const P = pos0.image.data, V = vel0.image.data;
+  for (let i = 0; i < N; i++) {
+    let x, y, z;
+    do { x = Math.random() * 2 - 1; y = Math.random() * 2 - 1; z = Math.random() * 2 - 1; } while (x * x + y * y + z * z > 1);
+    P[i * 4] = ROOST_C.x - 30 + x * 34; P[i * 4 + 1] = ROOST_C.y + y * 10; P[i * 4 + 2] = ROOST_C.z + z * 22; P[i * 4 + 3] = 1;
+    const a = 0.25 * (Math.random() - 0.5);
+    V[i * 4] = 12 * Math.cos(a); V[i * 4 + 1] = (Math.random() - 0.5) * 1.5; V[i * 4 + 2] = 12 * Math.sin(a) - 2; V[i * 4 + 3] = 0;
+  }
+}
+seed();
+
+const VEL_SHADER = `
+uniform float uDt, uTime, uAlign, uPress, uNoise, uV0, uRho0, uPredOn;
+uniform sampler2D tGrid;
+uniform vec3 uGMin, uGCell, uCenter, uRoostC, uRoostR, uPred, uPredV;
+const vec3 GN = vec3(${GN[0]}.0, ${GN[1]}.0, ${GN[2]}.0);
+const vec2 GTEX = vec2(${GTEX[0]}.0, ${GTEX[1]}.0);
+const float TILESX = ${TILESX}.0;
+vec4 slice(vec2 cxz, float iy){
+  float tx = mod(iy, TILESX), ty = floor(iy / TILESX);
+  vec2 c = clamp(cxz, vec2(0.5), GN.xz - 0.5);
+  return texture2D(tGrid, (vec2(tx, ty) * GN.xz + c) / GTEX);
+}
+vec4 G(vec3 p){
+  vec3 c = (p - uGMin) / uGCell;
+  float y = clamp(c.y - 0.5, 0.0, GN.y - 1.0);
+  float y0 = floor(y);
+  vec4 r = mix(slice(c.xz, y0), slice(c.xz, min(y0 + 1.0, GN.y - 1.0)), y - y0);
+  vec3 ins = step(vec3(0.0), c) * step(c, GN);
+  return r * ins.x * ins.y * ins.z;
+}
+vec3 hash33(vec3 p){ p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
+void main(){
+  vec2 uv = gl_FragCoord.xy / resolution.xy;
+  vec4 P = texture2D(texturePosition, uv), V = texture2D(textureVelocity, uv);
+  vec3 p = P.xyz, v = V.xyz;
+  float s = length(v); vec3 fwd = v / max(s, 1e-4);
+
+  vec4 g = G(p);
+  float rho = g.w;
+  // 정렬: 주변 공기의 평균 속도 쪽으로 (자기 몫을 조금 뺀다)
+  vec3 vm = (g.xyz - v * 0.08) / max(rho - 0.08, 1e-3);
+  vec3 acc = uAlign * (vm - v) * smoothstep(0.25, 1.8, rho);
+
+  // 결집·분리: 밀도 기울기
+  vec2 hh = vec2(uGCell.x * 0.75, uGCell.y * 0.75);
+  vec3 grad = vec3(G(p + vec3(hh.x,0,0)).w - G(p - vec3(hh.x,0,0)).w,
+                   G(p + vec3(0,hh.y,0)).w - G(p - vec3(0,hh.y,0)).w,
+                   G(p + vec3(0,0,hh.x)).w - G(p - vec3(0,0,hh.x)).w) / (2.0 * vec3(hh.x, hh.y, hh.x));
+  vec3 gdir = grad / (length(grad) + 0.12);
+  float pr = clamp((uRho0 - rho) / uRho0, -1.6, 1.0);
+  acc += uPress * pr * gdir * uV0;
+
+  // 무리를 잃은 새는 무리 중심으로
+  float lost = 1.0 - smoothstep(0.05, 0.7, rho);
+  vec3 toC = uCenter - p;
+  acc += normalize(toC + 1e-4) * uV0 * (1.3 * lost + 0.03);
+
+  // 흔들림 (백색 잡음)
+  acc += (hash33(vec3(uv * 4096.0, fract(uTime * 7.31) * 977.0)) * 2.0 - 1.0) * uNoise * uV0 * 1.6;
+
+  // 수평 비행 선호, 둥지 경계, 수면 회피
+  acc.y -= v.y * 0.5;
+  vec3 q = (p - uRoostC) / uRoostR;
+  float qd = length(q);
+  acc -= q / uRoostR * uV0 * uV0 * 0.9;                                   // 둥지 위를 맴도는 약한 용수철
+  acc -= normalize(p - uRoostC) * uV0 * 2.2 * smoothstep(0.80, 1.15, qd);
+  acc.y += max(16.0 - p.y, 0.0) * 1.5;
+
+  float al = length(acc); acc *= min(1.0, 5.0 * uV0 / max(al, 1e-4));
+
+  // 매로부터 도망: 바깥으로 + 옆으로 갈라지기
+  if (uPredOn > 0.5) {
+    vec3 dp = p - uPred; float dd = length(dp);
+    float R = 24.0;
+    if (dd < R) {
+      float w = (1.0 - dd / R); w *= w;
+      vec3 side = cross(normalize(uPredV + vec3(0.0, 1e-3, 0.0)), vec3(0.0, 1.0, 0.0));
+      side *= sign(dot(dp, side) + 1e-5);
+      acc += (dp / max(dd, 1e-3) * 0.75 + side * 0.65) * w * uV0 * 9.0;
+    }
+  }
+
+  v += acc * uDt;
+  s = length(v);
+  float sn = mix(s, uV0, 1.0 - exp(-uDt * 1.6));
+  sn = clamp(sn, 0.55 * uV0, 1.9 * uV0);
+  v *= sn / max(s, 1e-4);
+
+  // 몸 기울기 (선회할 때 안쪽으로)
+  vec3 side = normalize(cross(fwd, vec3(0.0, 1.0, 0.0)) + 1e-5);
+  float lat = dot(acc, side) / uV0;
+  float bank = mix(V.w, clamp(lat * 0.55, -1.25, 1.25), 1.0 - exp(-uDt * 5.0));
+  gl_FragColor = vec4(v, bank);
+}`;
+const POS_SHADER = `
+uniform float uDt;
+void main(){
+  vec2 uv = gl_FragCoord.xy / resolution.xy;
+  vec4 P = texture2D(texturePosition, uv), V = texture2D(textureVelocity, uv);
+  gl_FragColor = vec4(P.xyz + V.xyz * uDt, 1.0);
+}`;
+const velVar = gpu.addVariable("textureVelocity", VEL_SHADER, vel0);
+const posVar = gpu.addVariable("texturePosition", POS_SHADER, pos0);
+gpu.setVariableDependencies(velVar, [velVar, posVar]);
+gpu.setVariableDependencies(posVar, [velVar, posVar]);
+const VU = velVar.material.uniforms;
+Object.assign(VU, {
+  uDt: { value: DT }, uTime: { value: 0 }, uAlign: { value: 2.2 }, uPress: { value: 1.6 }, uNoise: { value: 0.55 }, uV0: { value: 12 },
+  uRho0: { value: RHO0 }, uPredOn: { value: 1 }, tGrid: { value: null },
+  uGMin: { value: GMIN }, uGCell: { value: GCELL }, uCenter: { value: ROOST_C.clone() },
+  uRoostC: { value: ROOST_C }, uRoostR: { value: ROOST_R }, uPred: { value: new THREE.Vector3(0, -999, 0) }, uPredV: { value: new THREE.Vector3(1, 0, 0) }
+});
+posVar.material.uniforms.uDt = { value: DT };
+const gerr = gpu.init();
+if (gerr) fail("GPU 계산 초기화 실패: " + gerr);
+const posRT = () => gpu.getCurrentRenderTarget(posVar);
+const velRT = () => gpu.getCurrentRenderTarget(velVar);
+
+/* ───────────────────────── 밀도 격자: 뿌리기 → 흐리기 ───────────────────────── */
+const fsCam = new THREE.Camera();
+const rtOpt = (filter) => ({ type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: filter, magFilter: filter, depthBuffer: false, stencilBuffer: false });
+const splatRT = new THREE.WebGLRenderTarget(GTEX[0], GTEX[1], rtOpt(THREE.NearestFilter));
+const gridRT = new THREE.WebGLRenderTarget(GTEX[0], GTEX[1], rtOpt(THREE.LinearFilter));
+
+const refArr = new Float32Array(N * 2);
+for (let i = 0; i < N; i++) { refArr[i * 2] = ((i % TW) + 0.5) / TW; refArr[i * 2 + 1] = (Math.floor(i / TW) + 0.5) / TH; }
+
+const splatGeo = new THREE.BufferGeometry();
+splatGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+splatGeo.setAttribute("ref", new THREE.BufferAttribute(refArr, 2));
+const splatMat = new THREE.ShaderMaterial({
+  uniforms: { tPos: { value: null }, tVel: { value: null }, uGMin: { value: GMIN }, uGCell: { value: GCELL } },
+  vertexShader: `
+    attribute vec2 ref; uniform sampler2D tPos, tVel; uniform vec3 uGMin, uGCell; varying vec3 vV;
+    void main(){
+      vec3 p = texture2D(tPos, ref).xyz; vV = texture2D(tVel, ref).xyz;
+      vec3 c = floor((p - uGMin) / uGCell);
+      if (any(lessThan(c, vec3(0.0))) || any(greaterThanEqual(c, vec3(${GN[0]}.0, ${GN[1]}.0, ${GN[2]}.0)))) { gl_Position = vec4(9.0, 9.0, 9.0, 1.0); gl_PointSize = 1.0; return; }
+      float tx = mod(c.y, ${TILESX}.0), ty = floor(c.y / ${TILESX}.0);
+      vec2 px = vec2(tx * ${GN[0]}.0 + c.x + 0.5, ty * ${GN[2]}.0 + c.z + 0.5) / vec2(${GTEX[0]}.0, ${GTEX[1]}.0);
+      gl_Position = vec4(px * 2.0 - 1.0, 0.0, 1.0); gl_PointSize = 1.0;
+    }`,
+  fragmentShader: `varying vec3 vV; void main(){ gl_FragColor = vec4(vV, 1.0); }`,
+  blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+  blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, depthTest: false, depthWrite: false, transparent: true
+});
+const splatPts = new THREE.Points(splatGeo, splatMat); splatPts.frustumCulled = false;
+const splatScene = new THREE.Scene(); splatScene.add(splatPts);
+
+const blurScene = new THREE.Scene();
+blurScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+  uniforms: { tSrc: { value: splatRT.texture } }, depthTest: false, depthWrite: false,
+  vertexShader: `void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+  fragmentShader: `
+    uniform sampler2D tSrc;
+    const vec3 GN = vec3(${GN[0]}.0, ${GN[1]}.0, ${GN[2]}.0);
+    const vec2 GT = vec2(${GTEX[0]}.0, ${GTEX[1]}.0);
+    vec4 cell(vec3 c){
+      if (any(lessThan(c, vec3(0.0))) || any(greaterThanEqual(c, GN))) return vec4(0.0);
+      float tx = mod(c.y, ${TILESX}.0), ty = floor(c.y / ${TILESX}.0);
+      return texture2D(tSrc, (vec2(tx * GN.x + c.x, ty * GN.z + c.z) + 0.5) / GT);
+    }
+    void main(){
+      vec2 px = floor(gl_FragCoord.xy);
+      float tx = floor(px.x / GN.x), ty = floor(px.y / GN.z);
+      vec3 c = vec3(px.x - tx * GN.x, ty * ${TILESX}.0 + tx, px.y - ty * GN.z);
+      vec4 s = vec4(0.0);
+      for (int k = -1; k <= 1; k++) for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+        float w = (2.0 - abs(float(i))) * (2.0 - abs(float(j))) * (2.0 - abs(float(k)));
+        s += w * cell(c + vec3(float(i), float(j), float(k)));
+      }
+      gl_FragColor = s / 64.0;
+    }`
+})));
+
+function stepSim() {
+  splatMat.uniforms.tPos.value = posRT().texture;
+  splatMat.uniforms.tVel.value = velRT().texture;
+  renderer.setRenderTarget(splatRT); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(splatScene, fsCam);
+  renderer.setRenderTarget(gridRT); renderer.render(blurScene, fsCam);
+  renderer.setRenderTarget(null);
+  VU.tGrid.value = gridRT.texture;
+  gpu.compute();
+}
+
+/* ───────────────────────── 새 그리기 ───────────────────────── */
+// 한 마리: 몸통·용골·꼬리·날개(안쪽/바깥쪽), 날개끝일수록 많이 퍼덕인다
+const BIRD = (() => {
+  const v = [], w = [];
+  const T = (a, b, c, wa, wb, wc) => { v.push(...a, ...b, ...c); w.push(wa, wb, wc); };
+  const Nz = [0, 0, 0.55], L = [-0.08, 0, 0.04], Tl = [0, 0, -0.34], R = [0.08, 0, 0.04], K = [0, 0.07, 0.02];
+  T(Nz, L, Tl, 0, 0, 0); T(Nz, Tl, R, 0, 0, 0); T(Nz, K, Tl, 0, 0, 0);
+  T([0, 0, -0.28], [-0.14, 0, -0.62], [0.14, 0, -0.62], 0, 0, 0);
+  for (const s of [-1, 1]) {
+    const RF = [s * 0.06, 0, 0.17], RB = [s * 0.06, 0, -0.12], E = [s * 0.40, 0, 0.03], TP = [s * 0.80, 0, -0.20];
+    T(RF, E, RB, 0, 0.5, 0); T(E, TP, RB, 0.5, 1, 0);
+  }
+  return { pos: new Float32Array(v), flap: new Float32Array(w) };
+})();
+
+const birdGeo = new THREE.InstancedBufferGeometry();
+birdGeo.setAttribute("position", new THREE.BufferAttribute(BIRD.pos, 3));
+birdGeo.setAttribute("flapW", new THREE.BufferAttribute(BIRD.flap, 1));
+birdGeo.setAttribute("ref", new THREE.InstancedBufferAttribute(refArr, 2));
+birdGeo.instanceCount = N;
+const birdUni = Object.assign({ tPos: { value: null }, tVel: { value: null }, uSize: { value: SIZE }, uTagCol: { value: TAGCOL.map(c => new THREE.Vector3(...c)) } }, skyUni);
+const birdMat = new THREE.ShaderMaterial({
+  uniforms: birdUni, side: THREE.DoubleSide,
+  extensions: { derivatives: true },
+  vertexShader: `
+    attribute vec2 ref; attribute float flapW;
+    uniform sampler2D tPos, tVel; uniform float uSize, uTime; uniform vec3 uTagCol[${TAGS}];
+    varying vec3 vW; varying vec3 vTag;
+    void main(){
+      vec4 P = texture2D(tPos, ref), V = texture2D(tVel, ref);
+      vec3 f = normalize(V.xyz + vec3(1e-5, 0.0, 0.0));
+      vec3 r = normalize(cross(f, vec3(0.0, 1.0, 0.0)) + 1e-5);
+      vec3 u = cross(r, f);
+      float b = -V.w;
+      vec3 r2 = r * cos(b) + u * sin(b), u2 = -r * sin(b) + u * cos(b);
+      float h = fract(sin(dot(ref, vec2(12.9898, 78.233))) * 43758.5453);
+      float cyc = fract(uTime * 0.21 + h * 7.0);
+      float glide = smoothstep(0.55, 0.62, cyc) * (1.0 - smoothstep(0.90, 0.98, cyc));
+      float ph = uTime * (5.2 + 2.6 * h) * 6.2831853 + h * 50.0;
+      float fl = sin(ph - flapW * 0.9) * (1.0 - glide) + 0.10 * glide;
+      vec3 lp = position;
+      lp.y += flapW * 0.46 * fl;
+      lp.x *= 1.0 - 0.14 * flapW * max(-fl, 0.0);
+      float tagI = -1.0;
+      if (ref.y * ${TH}.0 < 1.0 && ref.x * ${TW}.0 < ${TAGS}.0) tagI = floor(ref.x * ${TW}.0);
+      float sc = uSize * (0.88 + 0.24 * h) * (tagI >= 0.0 ? 2.3 : 1.0);
+      vec3 w = P.xyz + (r2 * lp.x + u2 * lp.y + f * lp.z) * sc;
+      vTag = vec3(0.0);
+      if (tagI >= 0.0) { for (int k = 0; k < ${TAGS}; k++) if (float(k) == tagI) vTag = uTagCol[k]; }
+      vW = w;
+      gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+    }`,
+  fragmentShader: SKY_GLSL + `
+    varying vec3 vW; varying vec3 vTag;
+    void main(){
+      vec3 vd = vW - cameraPosition; float dist = length(vd); vd /= dist;
+      vec3 n = normalize(cross(dFdx(vW), dFdy(vW)));
+      if (dot(n, vd) > 0.0) n = -n;
+      float diff = max(dot(n, uSun), 0.0);
+      float under = max(-n.y, 0.0);
+      vec3 col = vec3(0.016, 0.014, 0.024) + vec3(0.55, 0.28, 0.14) * diff * 0.22 + vec3(0.20, 0.08, 0.10) * under * 0.16;
+      col += vec3(1.0, 0.42, 0.12) * pow(max(dot(vd, uSun), 0.0), 10.0) * 0.18;    // 역광에 비치는 날개깃
+      float fog = 1.0 - exp(-dist * 0.0011);
+      col = mix(col, skyAir(vd), fog * 0.8);
+      if (vTag.x + vTag.y + vTag.z > 0.0) col = vTag * (2.6 + 0.9 * diff);
+      gl_FragColor = vec4(col, 1.0);
+    }`
+});
+const birds = new THREE.Mesh(birdGeo, birdMat);
+birds.frustumCulled = false;
+scene.add(birds);
+
+/* ───────────────────────── 매 ───────────────────────── */
+const predGeo = new THREE.BufferGeometry();
+const predPos = new Float32Array(BIRD.pos);
+predGeo.setAttribute("position", new THREE.BufferAttribute(predPos, 3));
+const pred = new THREE.Mesh(predGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.045, 0.012, 0.012), side: THREE.DoubleSide }));
+pred.frustumCulled = false;
+const eyeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(5.0, 0.5, 0.15) });
+for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), eyeMat); e.position.set(s * 0.045, 0.035, 0.44); pred.add(e); }
+pred.scale.setScalar(4.2);
+scene.add(pred);
+const PR = { p: new THREE.Vector3(160, 70, -40), v: new THREE.Vector3(-1, 0, 0.3).normalize().multiplyScalar(18), state: "patrol", t: 0, next: 9, target: new THREE.Vector3() };
+function stepPred(dt, center) {
+  PR.t += dt;
+  const v0 = VU.uV0.value;
+  let desired, spd;
+  if (PR.state === "patrol") {
+    const ang = Math.atan2(PR.p.z, PR.p.x) + 0.35;
+    desired = new THREE.Vector3(Math.cos(ang) * 135, 72 + 8 * Math.sin(PR.t * 0.3), Math.sin(ang) * 115).sub(PR.p);
+    spd = v0 * 1.45;
+    if (PR.t > PR.next) { PR.state = "attack"; PR.t = 0; PR.target.copy(center).add(new THREE.Vector3((Math.random() - 0.5) * 24, (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 24)); }
+  } else if (PR.state === "attack") {
+    PR.target.lerp(center, 1 - Math.exp(-dt * 0.8));
+    desired = PR.target.clone().sub(PR.p);
+    spd = v0 * 2.3;
+    if (desired.length() < 8 || PR.t > 6) { PR.state = "through"; PR.t = 0; }
+  } else {
+    desired = PR.v.clone(); spd = v0 * 2.0;
+    if (PR.t > 2.6) { PR.state = "patrol"; PR.t = 0; PR.next = 7 + Math.random() * 9; }
+  }
+  desired.normalize().multiplyScalar(spd);
+  const turn = PR.state === "attack" ? 2.4 : 1.2;
+  PR.v.lerp(desired, 1 - Math.exp(-dt * turn));
+  PR.p.addScaledVector(PR.v, dt);
+}
+function drawPred(time) {
+  const fl = Math.sin(time * 6.0 * (PR.state === "attack" ? 0.6 : 1)) * (PR.state === "attack" ? 0.25 : 1);
+  for (let i = 0; i < BIRD.flap.length; i++) {
+    const fw = BIRD.flap[i];
+    predPos[i * 3] = BIRD.pos[i * 3] * (1 - 0.15 * fw * Math.max(-fl, 0)) * (PR.state === "attack" ? 0.7 + 0.3 * (1 - fw) : 1);
+    predPos[i * 3 + 1] = BIRD.pos[i * 3 + 1] + fw * 0.42 * fl;
+  }
+  predGeo.attributes.position.needsUpdate = true;
+  pred.position.copy(PR.p);
+  const f = PR.v.clone().normalize();
+  const m = new THREE.Matrix4().lookAt(new THREE.Vector3(), f.clone().negate(), new THREE.Vector3(0, 1, 0));
+  pred.quaternion.setFromRotationMatrix(m);
+}
+
+/* ───────────────────────── 금빛 새의 궤적·방문 흔적 ───────────────────────── */
+const TRAILN = 720;
+const trails = [];
+for (let k = 0; k < TAGS; k++) {
+  const g = new THREE.LineGeometry();
+  const pts = new Float32Array(TRAILN * 3), cols = new Float32Array(TRAILN * 3);
+  for (let i = 0; i < TRAILN; i++) { const a = Math.pow(i / (TRAILN - 1), 1.8) * (k === 0 ? 1.0 : 0.7); for (let c = 0; c < 3; c++) cols[i * 3 + c] = TAGCOL[k][c] * a; }
+  g.setPositions(pts); g.setColors(cols);
+  const m = new THREE.LineMaterial({ linewidth: 2, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const l = new THREE.Line2(g, m); l.frustumCulled = false;
+  scene.add(l);
+  trails.push({ g, m, l, pts, init: false });
+}
+function pushTrail(k, x, y, z) {
+  const T = trails[k], p = T.pts;
+  if (!T.init) { for (let i = 0; i < TRAILN; i++) { p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z; } T.init = true; }
+  p.copyWithin(0, 3); p[TRAILN * 3 - 3] = x; p[TRAILN * 3 - 2] = y; p[TRAILN * 3 - 1] = z;
+  const seg = T.g.attributes.instanceStart.data, a = seg.array;
+  for (let i = 0; i < TRAILN - 1; i++) { a[i * 6] = p[i * 3]; a[i * 6 + 1] = p[i * 3 + 1]; a[i * 6 + 2] = p[i * 3 + 2]; a[i * 6 + 3] = p[i * 3 + 3]; a[i * 6 + 4] = p[i * 3 + 4]; a[i * 6 + 5] = p[i * 3 + 5]; }
+  seg.needsUpdate = true;
+}
+
+const DUSTN = 30000;
+const dustGeo = new THREE.BufferGeometry();
+const dustPos = new Float32Array(DUSTN * TAGS * 3).fill(0), dustCol = new Float32Array(DUSTN * TAGS * 3);
+for (let i = 0; i < DUSTN * TAGS; i++) { dustPos[i * 3 + 1] = -1e6; const k = Math.floor(i / DUSTN); for (let c = 0; c < 3; c++) dustCol[i * 3 + c] = TAGCOL[k][c]; }
+dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
+dustGeo.setAttribute("color", new THREE.BufferAttribute(dustCol, 3));
+const dustUni = { uPR: { value: 1 }, uK0: { value: 1.0 } };
+const dust = new THREE.Points(dustGeo, new THREE.ShaderMaterial({
+  uniforms: dustUni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `attribute vec3 color; uniform float uPR; varying vec3 vC;
+    void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+      gl_PointSize = clamp(150.0 * uPR / -mv.z, 1.0 * uPR, 5.0 * uPR); vC = color * 0.55; }`,
+  fragmentShader: `varying vec3 vC; void main(){ vec2 d = gl_PointCoord - 0.5; float a = smoothstep(0.5, 0.1, length(d)); gl_FragColor = vec4(vC * a, 1.0); }`
+}));
+dust.frustumCulled = false;
+scene.add(dust);
+const dustHead = new Int32Array(TAGS);
+let dustDirty = false, dustClock = 0;
+
+/* ───────────────────────── 후처리 (블룸 + ACES) ───────────────────────── */
+const MSAA = QS.get("msaa") === "0" ? 0 : 4;
+function makeRT() {
+  const w = Math.floor(innerWidth * renderer.getPixelRatio()), h = Math.floor(innerHeight * renderer.getPixelRatio());
+  const o = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
+  if (MSAA && THREE.WebGLMultisampleRenderTarget) { const rt = new THREE.WebGLMultisampleRenderTarget(w, h, o); rt.samples = MSAA; return rt; }
+  return new THREE.WebGLRenderTarget(w, h, o);
+}
+const composer = new THREE.EffectComposer(renderer, makeRT());
+composer.setPixelRatio(renderer.getPixelRatio());
+composer.setSize(innerWidth, innerHeight);
+composer.addPass(new THREE.RenderPass(scene, camera));
+const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.55, 0.5, 1.6);
+composer.addPass(bloom);
+const finalPass = new THREE.ShaderPass({
+  uniforms: { tDiffuse: { value: null }, uExpo: { value: 0.85 }, uTime: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform float uExpo, uTime; uniform vec2 uRes; varying vec2 vUv;
+    vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }
+    void main(){
+      vec3 c = texture2D(tDiffuse, vUv).rgb * uExpo;
+      c = aces(c);
+      c = pow(c, vec3(1.0/2.2));
+      vec2 q = vUv - 0.5; c *= 1.0 - 0.32 * dot(q, q) * 1.6;
+      float g = fract(sin(dot(vUv * uRes + uTime, vec2(12.9898, 78.233))) * 43758.5453);
+      c += (g - 0.5) * 0.012;
+      gl_FragColor = vec4(c, 1.0);
+    }`
+});
+composer.addPass(finalPass);
+
+function onResize() {
+  const pr = prFor();
+  renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight);
+  composer.setPixelRatio(pr); composer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  const W = innerWidth * pr, H = innerHeight * pr;
+  for (const t of trails) { t.m.resolution.set(W, H); t.m.linewidth = (t === trails[0] ? 3.2 : 2.0) * pr; }
+  dustUni.uPR.value = pr;
+  finalPass.uniforms.uRes.value.set(W, H);
+}
+addEventListener("resize", onResize);
+onResize();
+
+/* ───────────────────────── 통계 (시간 평균 vs 앙상블 평균) ───────────────────────── */
+const BX = 40, BZ = 32, XR = [-110, 110], ZR = [-88, 88];
+const RB = 30, RMAX = 3;
+const ST = {
+  T: 0, tag: [...Array(TAGS)].map(() => new Float64Array(BX * BZ)), ens: new Float64Array(BX * BZ), snap: new Float64Array(BX * BZ),
+  tagR: new Float64Array(RB), ensR: new Float64Array(RB), conv: [...Array(TAGS)].map(() => []), convClock: 0, warm: 4
+};
+const center = ROOST_C.clone(), centerS = ROOST_C.clone();
+let flockR = 25, phi = 0;
+const tagBuf = new Float32Array(TAGS * 4), tagPrev = [...Array(TAGS)].map(() => new THREE.Vector3()), tagNow = [...Array(TAGS)].map(() => new THREE.Vector3());
+const tagVel = new THREE.Vector3(1, 0, 0);
+const ensP = new Float32Array(N * 4), ensV = new Float32Array(N * 4);
+let ensSince = 0, frameNo = 0;
+
+function bin(x, z) {
+  const i = Math.floor((x - XR[0]) / (XR[1] - XR[0]) * BX), j = Math.floor((z - ZR[0]) / (ZR[1] - ZR[0]) * BZ);
+  return (i < 0 || j < 0 || i >= BX || j >= BZ) ? -1 : j * BX + i;
+}
+function readTags(dt, record) {
+  renderer.readRenderTargetPixels(posRT(), 0, 0, TAGS, 1, tagBuf);
+  for (let k = 0; k < TAGS; k++) {
+    tagPrev[k].copy(tagNow[k]);
+    tagNow[k].set(tagBuf[k * 4], tagBuf[k * 4 + 1], tagBuf[k * 4 + 2]);
+    if (!record) continue;
+    const b = bin(tagNow[k].x, tagNow[k].z); if (b >= 0) ST.tag[k][b] += dt;
+    if (k === 0) { const r = tagNow[0].distanceTo(center) / flockR; const rb = Math.min(RB - 1, Math.floor(r / RMAX * RB)); ST.tagR[rb] += dt; }
+  }
+}
+function readEnsemble(weight, record) {
+  renderer.readRenderTargetPixels(posRT(), 0, 0, TW, TH, ensP);
+  renderer.readRenderTargetPixels(velRT(), 0, 0, TW, TH, ensV);
+  let cx = 0, cy = 0, cz = 0, vx = 0, vy = 0, vz = 0;
+  for (let i = 0; i < N; i++) {
+    cx += ensP[i * 4]; cy += ensP[i * 4 + 1]; cz += ensP[i * 4 + 2];
+    const a = ensV[i * 4], b = ensV[i * 4 + 1], c = ensV[i * 4 + 2], s = Math.hypot(a, b, c) || 1;
+    vx += a / s; vy += b / s; vz += c / s;
+  }
+  center.set(cx / N, cy / N, cz / N);
+  phi = Math.hypot(vx, vy, vz) / N;
+  let r2 = 0;
+  for (let i = 0; i < N; i++) { const dx = ensP[i * 4] - center.x, dy = ensP[i * 4 + 1] - center.y, dz = ensP[i * 4 + 2] - center.z; r2 += dx * dx + dy * dy + dz * dz; }
+  flockR = Math.max(4, Math.sqrt(r2 / N));
+  ST.snap.fill(0);
+  const w = weight / N;
+  for (let i = 0; i < N; i++) {
+    const b = bin(ensP[i * 4], ensP[i * 4 + 2]);
+    if (b >= 0) { ST.snap[b] += 1; if (record) ST.ens[b] += w; }
+    if (record) {
+      const dx = ensP[i * 4] - center.x, dy = ensP[i * 4 + 1] - center.y, dz = ensP[i * 4 + 2] - center.z;
+      const rb = Math.min(RB - 1, Math.floor(Math.sqrt(dx * dx + dy * dy + dz * dz) / flockR / RMAX * RB)); ST.ensR[rb] += w;
+    }
+  }
+}
+function hellinger(a, b) {
+  let sa = 0, sb = 0; for (let i = 0; i < a.length; i++) { sa += a[i]; sb += b[i]; }
+  if (sa <= 0 || sb <= 0) return 1;
+  let bc = 0; for (let i = 0; i < a.length; i++) bc += Math.sqrt(a[i] / sa * b[i] / sb);
+  return Math.sqrt(Math.max(0, 1 - bc));
+}
+function resetStats() {
+  ST.T = 0; ST.tag.forEach(a => a.fill(0)); ST.ens.fill(0); ST.tagR.fill(0); ST.ensR.fill(0); ST.conv.forEach(a => a.length = 0); ST.convClock = 0;
+  dustPos.fill(0); for (let i = 0; i < DUSTN * TAGS; i++) dustPos[i * 3 + 1] = -1e6; dustHead.fill(0); dustDirty = true;
+}
+
+/* 그림 그리기 */
+const MAGMA = [[0, 0, 4], [40, 11, 84], [101, 21, 110], [159, 42, 99], [212, 72, 66], [245, 125, 21], [250, 193, 39], [252, 255, 164]];
+function cmap(t) {
+  t = Math.max(0, Math.min(1, t)) * (MAGMA.length - 1); const i = Math.min(MAGMA.length - 2, Math.floor(t)), f = t - i;
+  const a = MAGMA[i], b = MAGMA[i + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+}
+function fitCanvas(cv) {
+  const r = devicePixelRatio || 1, w = Math.round(cv.clientWidth * r), h = Math.round(cv.clientHeight * r);
+  if (w && h && (cv.width !== w || cv.height !== h)) { cv.width = w; cv.height = h; }
+  return cv.getContext("2d");
+}
+function drawMap(cv, H, mark) {
+  const ctx = cv.getContext("2d"), W = cv.width, Hh = cv.height;
+  let s = 0; for (const x of H) s += x;
+  ctx.fillStyle = "#06030a"; ctx.fillRect(0, 0, W, Hh);
+  if (s > 0) {
+    let mx = 0; for (const x of H) mx = Math.max(mx, x / s);
+    const img = ctx.createImageData(BX, BZ);
+    for (let j = 0; j < BZ; j++) for (let i = 0; i < BX; i++) {
+      const v = H[j * BX + i] / s / mx, c = cmap(Math.pow(v, 0.55)), o = ((BZ - 1 - j) * BX + i) * 4;
+      img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
+    }
+    const tmp = drawMap.tmp || (drawMap.tmp = Object.assign(document.createElement("canvas"), { width: BX, height: BZ }));
+    tmp.getContext("2d").putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(tmp, 0, 0, W, Hh);
+  }
+  // 둥지 경계 (타원)
+  ctx.strokeStyle = "rgba(255,220,200,.25)"; ctx.lineWidth = Math.max(1, W / 200); ctx.beginPath();
+  ctx.ellipse(W * (0 - XR[0]) / (XR[1] - XR[0]), Hh * (1 - (0 - ZR[0]) / (ZR[1] - ZR[0])), W * ROOST_R.x / (XR[1] - XR[0]), Hh * ROOST_R.z / (ZR[1] - ZR[0]), 0, 0, Math.PI * 2); ctx.stroke();
+  if (mark) {
+    const x = (mark.x - XR[0]) / (XR[1] - XR[0]) * W, y = (1 - (mark.z - ZR[0]) / (ZR[1] - ZR[0])) * Hh;
+    ctx.strokeStyle = TAGHEX[0]; ctx.lineWidth = Math.max(1.5, W / 110); ctx.beginPath(); ctx.arc(x, y, W / 22, 0, Math.PI * 2); ctx.stroke();
+  }
+}
+function drawRadial() {
+  const cv = $("radial"), ctx = fitCanvas(cv), W = cv.width, H = cv.height, r = devicePixelRatio || 1;
+  ctx.clearRect(0, 0, W, H);
+  const pl = 30 * r, pr = 8 * r, pt = 18 * r, pb = 18 * r, w = W - pl - pr, h = H - pt - pb;
+  const norm = a => { let s = 0; for (const x of a) s += x; return s > 0 ? Array.from(a, x => x / s / (RMAX / RB)) : null; };
+  const A = norm(ST.tagR), E = norm(ST.ensR);
+  let mx = 0.2; for (const arr of [A, E]) if (arr) for (const x of arr) mx = Math.max(mx, x);
+  ctx.font = `${10 * r}px Noto Sans KR, sans-serif`; ctx.fillStyle = "#c3b6b0";
+  ctx.fillText("무리 중심에서의 거리  r / R", pl, 12 * r);
+  ctx.strokeStyle = "rgba(255,220,200,.18)"; ctx.lineWidth = r; ctx.beginPath(); ctx.moveTo(pl, pt + h); ctx.lineTo(pl + w, pt + h); ctx.stroke();
+  for (let t = 0; t <= RMAX; t++) { const x = pl + w * t / RMAX; ctx.fillText(String(t), x - 3 * r, H - 4 * r); }
+  if (E) { // 앙상블: 흰 영역
+    ctx.beginPath(); ctx.moveTo(pl, pt + h);
+    for (let i = 0; i < RB; i++) { ctx.lineTo(pl + w * i / RB, pt + h - h * E[i] / mx); ctx.lineTo(pl + w * (i + 1) / RB, pt + h - h * E[i] / mx); }
+    ctx.lineTo(pl + w, pt + h); ctx.closePath(); ctx.fillStyle = "rgba(255,240,230,.18)"; ctx.fill();
+    ctx.strokeStyle = "rgba(255,240,230,.7)"; ctx.stroke();
+  }
+  if (A) {
+    ctx.beginPath();
+    for (let i = 0; i < RB; i++) { const y = pt + h - h * A[i] / mx; if (i === 0) ctx.moveTo(pl + w * (i + 0.5) / RB, y); else ctx.lineTo(pl + w * (i + 0.5) / RB, y); }
+    ctx.strokeStyle = TAGHEX[0]; ctx.lineWidth = 2 * r; ctx.stroke();
+  }
+  ctx.fillStyle = TAGHEX[0]; ctx.fillText("금빛 새 시간평균", W - 168 * r, 12 * r);
+  ctx.fillStyle = "rgba(255,240,230,.85)"; ctx.fillText("무리 전체", W - 66 * r, 12 * r);
+}
+function drawConv() {
+  const cv = $("conv"), ctx = fitCanvas(cv), W = cv.width, H = cv.height, r = devicePixelRatio || 1;
+  ctx.clearRect(0, 0, W, H);
+  const pl = 34 * r, pr = 10 * r, pt = 18 * r, pb = 20 * r, w = W - pl - pr, h = H - pt - pb;
+  const tmax = Math.max(100, Math.pow(10, Math.ceil(Math.log10(Math.max(ST.T, 1) * 1.05))));
+  const lx0 = 0, lx1 = Math.log10(tmax), ly0 = Math.log10(0.02), ly1 = 0;
+  const X = t => pl + w * (Math.log10(t) - lx0) / (lx1 - lx0), Y = d => pt + h * (1 - (Math.log10(Math.max(d, 0.02)) - ly0) / (ly1 - ly0));
+  ctx.font = `${10 * r}px Noto Sans KR, sans-serif`;
+  ctx.strokeStyle = "rgba(255,220,200,.1)"; ctx.lineWidth = r; ctx.fillStyle = "#8b7d79";
+  for (let e = 0; e <= lx1; e++) { const x = X(Math.pow(10, e)); ctx.beginPath(); ctx.moveTo(x, pt); ctx.lineTo(x, pt + h); ctx.stroke(); ctx.fillText(e === 0 ? "1 s" : `10${["", "", "²", "³", "⁴", "⁵"][e] || "^" + e}`, x - 6 * r, H - 5 * r); }
+  for (const d of [0.02, 0.05, 0.1, 0.2, 0.5, 1]) { const y = Y(d); ctx.beginPath(); ctx.moveTo(pl, y); ctx.lineTo(pl + w, y); ctx.stroke(); ctx.fillText(String(d), 3 * r, y + 3 * r); }
+  ctx.fillStyle = "#c3b6b0"; ctx.fillText("시간평균 ↔ 앙상블평균 거리 D_H(T)", pl, 12 * r);
+  // 기준선 ∝ T^-1/2
+  const c0 = ST.conv[0].find(p => p[0] >= 10);
+  if (c0) {
+    const C = c0[1] * Math.sqrt(c0[0]);
+    ctx.setLineDash([5 * r, 4 * r]); ctx.strokeStyle = "rgba(255,240,230,.45)"; ctx.beginPath();
+    ctx.moveTo(X(5), Y(C / Math.sqrt(5))); ctx.lineTo(X(tmax), Y(C / Math.sqrt(tmax))); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = "rgba(255,240,230,.7)"; ctx.fillText("∝ 1/√T", X(tmax) - 44 * r, Y(C / Math.sqrt(tmax)) - 6 * r);
+  }
+  for (let k = TAGS - 1; k >= 0; k--) {
+    const a = ST.conv[k]; if (a.length < 2) continue;
+    ctx.beginPath(); a.forEach((p, i) => { const x = X(Math.max(p[0], 1)), y = Y(p[1]); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+    ctx.strokeStyle = TAGHEX[k]; ctx.lineWidth = (k === 0 ? 2.2 : 1.3) * r; ctx.globalAlpha = k === 0 ? 1 : 0.75; ctx.stroke(); ctx.globalAlpha = 1;
+  }
+}
+$("legend").innerHTML = TAGHEX.map((c, k) => `<span><i style="background:${c}"></i>${["금빛", "하늘빛", "분홍빛", "연두빛"][k]} 새</span>`).join("");
+function fmtT(t) { return t < 60 ? t.toFixed(0) + " s" : t < 3600 ? Math.floor(t / 60) + "분 " + Math.floor(t % 60) + "초" : (t / 3600).toFixed(1) + " 시간"; }
+function updatePanel() {
+  drawMap($("mTag"), ST.tag[0], tagNow[0]);
+  drawMap($("mEns"), ST.ens, null);
+  drawMap($("mSnap"), ST.snap, null);
+  drawRadial(); drawConv();
+  $("rT").textContent = fmtT(ST.T);
+  $("rN").textContent = N.toLocaleString("ko-KR");
+  $("rPhi").textContent = phi.toFixed(3);
+  const D = ST.conv[0].length ? ST.conv[0][ST.conv[0].length - 1][1] : NaN;
+  $("rD").textContent = isFinite(D) ? D.toFixed(3) : "–";
+  const Ds = hellinger(ST.snap, ST.ens);
+  let msg;
+  if (ST.warm > 0) msg = `무리가 자리를 잡는 중… ${Math.ceil(ST.warm)}초 뒤 관찰 시작`;
+  else if (ST.T < 30) msg = `아직 금빛 새는 둥지의 일부만 다녀왔습니다. 배속을 올려 오래 지켜보세요.`;
+  else if (D > 0.3) msg = `금빛 새의 지도가 점점 무리 전체의 지도를 닮아 갑니다 (D<sub>H</sub> = <b>${D.toFixed(2)}</b>).`;
+  else msg = `<b>시간 평균 ≈ 앙상블 평균</b>: 한 마리를 오래 본 것이 무리 전체를 본 것과 같아졌습니다 (D<sub>H</sub> = <b>${D.toFixed(2)}</b>). 반면 한 장의 사진은 여전히 다릅니다 (D<sub>H</sub> = ${Ds.toFixed(2)}).`;
+  $("verdict").innerHTML = msg;
+}
+
+/* ───────────────────────── UI ───────────────────────── */
+function katexInto(id, tex) { try { katex.render(tex, $(id), { displayMode: true, throwOnError: false }); } catch (e) { $(id).textContent = tex; } }
+katexInto("eqRule", String.raw`\dot{\mathbf v}_i=\alpha\,(\bar{\mathbf v}-\mathbf v_i)+\beta\,\frac{\rho_0-\rho}{\rho_0}\,\widehat{\nabla\rho}+\eta\,\boldsymbol\xi_i(t)+\mathbf F_{\text{매}}`);
+katexInto("eqErg", String.raw`\underbrace{\frac{1}{T}\int_0^{T}\!f\big(\mathbf x_i(t)\big)\,dt}_{\text{한 마리의 시간 평균}}\;\xrightarrow[T\to\infty]{}\;\underbrace{\big\langle f\big\rangle}_{\text{무리 전체의 평균}}`);
+
+const sliders = [["sA", "oA", v => VU.uAlign.value = v, 2], ["sB", "oB", v => VU.uPress.value = v, 2], ["sN", "oN", v => VU.uNoise.value = v, 2], ["sV", "oV", v => VU.uV0.value = v, 1]];
+for (const [s, o, f, d] of sliders) { const el = $(s), out = $(o); const up = () => { const v = parseFloat(el.value); f(v); out.textContent = v.toFixed(d); }; el.addEventListener("input", up); up(); }
+let speed = Math.max(1, Math.min(16, parseInt(QS.get("speed") || "1", 10)));
+let paused = QS.has("pause");
+document.querySelectorAll("[data-sp]").forEach(b => {
+  b.setAttribute("aria-pressed", String(+b.dataset.sp === speed));
+  b.onclick = () => { speed = +b.dataset.sp; document.querySelectorAll("[data-sp]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); };
+});
+const tog = (id, init, f) => { const b = $(id); let on = init; const set = v => { on = v; b.setAttribute("aria-pressed", String(on)); f(on); }; b.onclick = () => set(!on); set(init); return set; };
+tog("tPred", !QS.has("nopred"), on => { VU.uPredOn.value = on ? 1 : 0; pred.visible = on; });
+tog("tTrail", true, on => trails.forEach(t => t.l.visible = on));
+tog("tDust", true, on => dust.visible = on);
+tog("tStats", true, on => $("stats").style.display = on ? "" : "none");
+const setPause = v => { paused = v; $("bPause").setAttribute("aria-pressed", String(v)); };
+$("bPause").onclick = () => setPause(!paused); setPause(paused);
+$("bReset").onclick = () => resetStats();
+$("bRestart").onclick = () => {
+  seed();
+  for (const rt of velVar.renderTargets) gpu.renderTexture(vel0, rt);
+  for (const rt of posVar.renderTargets) gpu.renderTexture(pos0, rt);
+  center.copy(ROOST_C); centerS.copy(ROOST_C); trails.forEach(t => t.init = false); resetStats(); ST.warm = 4;
+};
+document.querySelectorAll(".fold").forEach(b => b.onclick = () => { const c = b.closest(".card"); c.classList.toggle("mini"); b.textContent = c.classList.contains("mini") ? "+" : "–"; });
+const setClean = v => { document.body.classList.toggle("clean", v); $("bClean").setAttribute("aria-pressed", String(v)); };
+$("bClean").onclick = () => setClean(!document.body.classList.contains("clean"));
+addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  if (e.code === "Space") { e.preventDefault(); setPause(!paused); }
+  if (e.key === "h" || e.key === "H") setClean(!document.body.classList.contains("clean"));
+});
+setTimeout(() => $("hint").style.opacity = 0, 7000);
+
+let view = QS.get("view") || "wide";
+function setView(v) {
+  view = v;
+  document.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === v)));
+  controls.enabled = v !== "follow";
+  controls.autoRotate = v === "orbit"; controls.autoRotateSpeed = 0.5;
+  if (v === "wide") { camera.position.set(8, 22, 190); controls.target.set(0, 44, 0); }
+  if (v === "top") { camera.position.set(0, 330, 1); controls.target.set(0, 40, 0); }
+  if (v === "orbit") { controls.target.copy(centerS); camera.position.copy(centerS).add(new THREE.Vector3(70, 14, 70)); }
+  controls.update();
+}
+document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => setView(b.dataset.view));
+setView(view);
+
+/* ───────────────────────── 메인 루프 ───────────────────────── */
+let simTime = 0, last = performance.now();
+let warp = parseInt(QS.get("warp") || "0", 10);   // 시험용: 그리지 않고 빨리 감기
+const camFwd = new THREE.Vector3(1, 0, 0);
+readTags(0, false); for (const v of tagPrev) v.copy(tagNow[0]);
+function frame(now) {
+  const rdt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (!paused) {
+    const nsteps = warp > 0 ? Math.min(warp, 240) : speed;
+    if (warp > 0) { warp -= nsteps; if (warp <= 0) trails.forEach(t => t.init = false); }
+    for (let s = 0; s < nsteps; s++) {
+      VU.uTime.value = simTime;
+      stepSim();
+      simTime += DT;
+      if (ST.warm > 0) ST.warm -= DT;
+      const rec = ST.warm <= 0;
+      if (rec) ST.T += DT;
+      readTags(DT, rec);
+      stepPred(DT, centerS);
+      VU.uPred.value.copy(PR.p); VU.uPredV.value.copy(PR.v);
+      ensSince += DT;
+      dustClock += DT;
+      if (rec && dustClock >= 0.08) {
+        dustClock = 0;
+        for (let k = 0; k < TAGS; k++) { const i = (k * DUSTN + dustHead[k]) * 3; dustPos[i] = tagNow[k].x; dustPos[i + 1] = tagNow[k].y; dustPos[i + 2] = tagNow[k].z; dustHead[k] = (dustHead[k] + 1) % DUSTN; }
+        dustDirty = true;
+      }
+    }
+    if (++frameNo % (warp > 0 ? 1 : 12) === 0) {
+      const rec = ST.warm <= 0;
+      readEnsemble(ensSince, rec); ensSince = 0;
+      ST.convClock += 1;
+      if (rec) for (let k = 0; k < TAGS; k++) {
+        const D = hellinger(ST.tag[k], ST.ens), a = ST.conv[k];
+        if (!a.length || ST.T > a[a.length - 1][0] * 1.03) a.push([ST.T, D]);
+      }
+      updatePanel();
+    }
+    for (let k = 0; k < TAGS; k++) pushTrail(k, tagNow[k].x, tagNow[k].y, tagNow[k].z);
+    if (dustDirty && frameNo % 6 === 0) { dustGeo.attributes.position.needsUpdate = true; dustDirty = false; }
+  }
+  centerS.lerp(center, 1 - Math.exp(-rdt * 1.5));
+  drawPred(simTime);
+
+  birdUni.tPos.value = posRT().texture; birdUni.tVel.value = velRT().texture;
+  skyUni.uTime.value = simTime;
+  finalPass.uniforms.uTime.value = (now * 0.001) % 100;
+
+  if (view === "follow") {
+    const d = tagNow[0].clone().sub(tagPrev[0]);
+    if (d.lengthSq() > 1e-6) camFwd.lerp(d.normalize(), 1 - Math.exp(-rdt * 1.2)).normalize();
+    const want = tagNow[0].clone().addScaledVector(camFwd, -13).add(new THREE.Vector3(0, 3.2, 0));
+    camera.position.lerp(want, 1 - Math.exp(-rdt * 3));
+    controls.target.lerp(tagNow[0].clone().addScaledVector(camFwd, 6), 1 - Math.exp(-rdt * 5));
+    camera.lookAt(controls.target);
+  } else {
+    if (view === "orbit") controls.target.lerp(centerS, 1 - Math.exp(-rdt * 1.2));
+    controls.update();
+  }
+  if (warp <= 0) composer.render();
+  requestAnimationFrame(frame);
+}
+updatePanel();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
